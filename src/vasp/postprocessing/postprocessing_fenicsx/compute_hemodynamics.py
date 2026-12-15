@@ -66,7 +66,7 @@ class InterpolateDG:
 
     def __init__(
         self,
-        expr: dolfinx.fem.Expression,
+        expr: ufl.core.expr.Expr,
         V_sub: dolfinx.fem.FunctionSpace,
         entity_map: dolfinx.mesh.EntityMap,
         cells: npt.NDArray[np.int32] | None = None,
@@ -79,7 +79,7 @@ class InterpolateDG:
         sub_facets = np.arange(len(parent_facets), dtype=np.int32)
         domains = ufl.domain.extract_domains(expr)
         assert len(domains) == 1, "Expression must be defined on a single domain"
-        domain = domains[0].ufl_cargo()
+        domain = domains[0].ufl_cargo()  # type: ignore[attr-defined]
 
         assert domain.topology == entity_map.topology._cpp_object
         interpolation_entities = facet_integration_entities(
