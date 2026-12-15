@@ -1,0 +1,48 @@
+# Tests of the FEniCSx (dolfinx) port, in the official dolfinx image. Linux only for now.
+name: FEniCSx tests
+
+on:
+  push:
+    branches:
+      - master
+      - fenicsx-refactor
+  pull_request:
+    branches:
+      - master
+      - fenicsx-refactor
+
+jobs:
+  test-fenicsx:
+    name: Test the FEniCSx tools
+    runs-on: ubuntu-latest
+    container: ghcr.io/fenics/dolfinx/dolfinx:v0.12.0
+    env:
+      OMP_NUM_THREADS: 1
+      OPENBLAS_NUM_THREADS: 1
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Install h5py against the image's parallel HDF5
+        run: |
+          python3 -m pip install cython pkgconfig setuptools
+          HDF5_MPI=ON HDF5_DIR=/usr/local CC=mpicc \
+            python3 -m pip install --no-binary=h5py --no-build-isolation h5py
+
+      - name: Install VaSP and the FEniCSx dependencies
+        # The fenicsx extra of pyproject.toml; scifem compiles against dolfinx. VaSP's own dependencies
+        # (VaMPy) are legacy-only, hence --no-deps.
+        run: |
+          python3 -m pip install --no-build-isolation "fenicsx-compat>=0.8" "io4dolfinx>=2.4" scifem scipy
+          python3 -m pip install --no-deps --editable .
+          python3 -m pip install matplotlib pytest
+
+      - name: Run tests in serial
+        run: python3 -m pytest -o addopts="" tests/fenicsx tests/test_fsi_run.py
+
+      - name: Run tests on 2 ranks
+        run: mpiexec -n 2 python3 -m pytest -o addopts="" tests/fenicsx
+
+      - name: Run tests on 3 ranks
+        run: mpiexec -n 3 python3 -m pytest -o addopts="" tests/fenicsx

@@ -53,7 +53,7 @@ Override `addopts` (`-o addopts=""`) under MPI. Otherwise every rank writes the 
 **Libraries:**
 - FEniCSx code uses `scifem`, `fenicsx_compat` (e.g. `fenicsx_compat.mesh.submesh_to_parent`) and `io4dolfinx`.
 - The I/O is the XDMF mesh and io4dolfinx VTKHDF of the scope above.
-- None of these are declared in `pyproject.toml`/`environment.yml` yet.
+- They are the `fenicsx` extra of `pyproject.toml` (dolfinx itself isn't pip-installable).
 - VaMPy is installed in `.venv` as a dependency of VaSP, but its dolfin-based modules can't be imported there. turtleFSI isn't installed.
 
 ### Legacy work: conda env `vasp`
@@ -78,7 +78,7 @@ python -m pytest tests/test_postprocess_mesh.py::test_refine_mesh   # single tes
 - **Run pytest from the repo root.** Most tests are end-to-end: they `subprocess` the installed console scripts (`vasp-*`), and they run `turtleFSI -p cylinder ...` with `cwd="src/vasp/simulations/"` to make simulation output in `tmpdir`. So the package must be installed (editable) and turtleFSI must be on PATH. Some tests use `mpirun -np 2`.
 - **FEniCSx tests live in `tests/fenicsx/`.** Its `conftest.py` skips collection where dolfinx is missing, so the legacy CI run of `pytest tests` ignores them. Fixtures: `shared_tmp_path` (rank 0's `tmp_path` on every rank), `cylinder_run` (a run folder from the placeholder solver, made once per session) and `permute_points` (a copy of a VTKHDF file with its points reordered, as a run on another number of ranks writes them). Run them with `.venv/bin/python -m pytest -o addopts="" tests/fenicsx`, or under `mpirun` as above. Write new FEniCSx tests there, not into modules; the in-module tests of #247/#248 were moved to `tests/fenicsx/test_compute_hemodynamics.py`.
 - **FSI output for FEniCSx tests:** `vasp.simulations_fenicsx.cylinder` is a placeholder FSI solver for the cylinder case on `tests/test_data/cylinder/cylinder.h5`, not a turtleFSI replacement. Converged tightly, it matches turtleFSI's `cylinder` problem to 1e-12. It writes `fsi.vtkhdf` (io4dolfinx, P2 on a degree-2 mesh, with the `domains`/`boundaries` tags) and `parameters.json`. `vasp.simulations` itself imports dolfin, so FEniCSx code must not import it.
-- CI (`.github/workflows/check_and_test_package.yml`) runs only for pushes and PRs to `master`. The flake8/mypy job has `continue-on-error: true`, and the test job runs on Linux and macOS. FEniCSx CI will run on Linux only; macOS may follow once the integration branch is finished.
+- CI (`.github/workflows/check_and_test_package.yml`) runs only for pushes and PRs to `master`. The flake8/mypy job has `continue-on-error: true`, and the test job runs on Linux and macOS. `test_fenicsx.yml` runs `tests/fenicsx` in the `ghcr.io/fenics/dolfinx/dolfinx:v0.12.0` image, serially and on 2 and 3 ranks, on Linux only, for `master` and `fenicsx-refactor`; macOS may follow once the integration branch is finished.
 - Docs are a Jupyter Book in `docs/` (`pip install ".[docs]"`, then `jupyter book build -W docs` as in CI, where warnings are errors and the legacy env is needed for the API pages).
 
 ## Architecture

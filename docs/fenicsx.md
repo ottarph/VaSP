@@ -83,3 +83,21 @@ Output, in `<run>/postprocessing/`, as cell data on the wall triangles:
 On the 100k aneurysm mesh (4455 wall triangles, 101 steps), the tool takes about 3.5 s on 1–8 ranks,
 start-up included. The legacy chain on the same window took 14 s for refine, separate and create-hdf5, then
 145 s for `vasp-compute-hemo` on 8 ranks.
+
+## Installing and testing
+
+In an environment with dolfinx 0.12 (conda-forge, the `ghcr.io/fenics/dolfinx/dolfinx:v0.12.0` image, or a
+source build), install the `fenicsx` extra, building `scifem` against that dolfinx:
+
+```console
+python -m pip install --no-build-isolation ".[fenicsx,test]"
+```
+
+The tests are in `tests/fenicsx/` and are skipped where dolfinx is missing. Run them serially and in parallel:
+
+```console
+python -m pytest -o addopts="" tests/fenicsx
+mpirun -n 3 python -m pytest -o addopts="" tests/fenicsx
+```
+
+CI runs them in the dolfinx image on Linux (`.github/workflows/test_fenicsx.yml`).
