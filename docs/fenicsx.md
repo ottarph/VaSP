@@ -112,6 +112,23 @@ Vector* to `displacement`; add `displacement` (the mesh motion) to `--fluid-fiel
 On a 100k-cell aneurysm (120,123 nodes, 101 steps) it took 4.6 s on one rank and 3.2 s on four, and wrote
 390 MB.
 
+## What replaces the legacy mesh and HDF5 steps
+
+The legacy chain had to run `vasp-refine-mesh`, `vasp-separate-mesh` and `vasp-create-hdf5` before any FEniCS
+post-processing. The FEniCSx tools need none of them, so they have no `vaspx-*` versions:
+
+| Legacy step | What it was for | In FEniCSx |
+| --- | --- | --- |
+| `vasp-refine-mesh` → `Mesh/mesh_refined.h5` | turtleFSI wrote P2 fields as P1 on a refined mesh (`save_deg = 2`), and the tools needed that mesh, numbered as the output | `fsi.vtkhdf` holds the degree-2 mesh, with the P2 values at its nodes |
+| `vasp-separate-mesh` → `mesh[_refined]_{fluid,solid}.h5` | fluid and solid meshes for dolfin | `dolfinx.mesh.create_submesh` from the cell tags, in memory, in under a second |
+| `vasp-create-hdf5` → `Visualization_separate_domain/{u,d_solid,d}.h5` | a copy of each field on its domain, in dolfin's HDF5 format | `FSIOutput.read` reads any step straight onto a submesh, through its node map |
+| `vasp-create-separate-domain-viz` | XDMF files for ParaView | `vaspx-create-separate-domain-viz` |
+
+The tools that read the legacy outputs (`vasp-compute-hemo`, `vasp-compute-stress`, and the h5py tools, which
+take node coordinates and domains from the refined mesh) read `fsi.vtkhdf` instead: the dolfinx tools through
+`FSIOutput`, the h5py tools through `vasp.postprocessing.vtkhdf`, which gives the points, the cells and the
+`domains` cell data.
+
 ## Installing and testing
 
 In an environment with dolfinx 0.12 (conda-forge, the `ghcr.io/fenics/dolfinx/dolfinx:v0.12.0` image, or a
