@@ -24,7 +24,7 @@ Output, in ``folder``:
   ``domains`` and the facet tags ``boundaries`` of the input mesh (facets marked 0 left out). At every
   ``save_step``-th step (as turtleFSI, none at t = 0), the point data ``displacement`` and ``velocity`` (P2) and
   ``pressure`` (P1 on the fluid, 0 on the solid), all at the geometry nodes.
-- ``parameters.json``: the parameters of the run, with ``save_deg = 2``.
+- ``parameters.json``: what postprocessing needs that ``fsi.vtkhdf`` doesn't hold; see :py:func:`run_parameters`.
 
 Run in parallel with, e.g.::
 
@@ -73,6 +73,7 @@ def cylinder_parameters() -> dict[str, Any]:
         v_deg=2,
         p_deg=1,
         inlet_id=2,  # inlet of the fluid
+        outlet_ids=[3],  # outlets of the fluid
         inlet_outlet_s_id=11,  # inlet and outlet of the solid
         fsi_id=22,  # fluid-solid interface
         rigid_id=11,  # "rigid wall" for the fluid and the mesh problem
@@ -93,6 +94,41 @@ def cylinder_parameters() -> dict[str, Any]:
         alpha=1.0,  # diffusion of the Laplace mesh motion ("constant")
         delta=1.0e7,  # turtleFSI's scaling of the kinematic equation d_t = v in the solid
     )
+
+
+def run_parameters(prm: dict[str, Any]) -> dict[str, Any]:
+    """The ``parameters.json`` of a run: what postprocessing needs that the VTKHDF output doesn't hold.
+
+    The step times and the mesh degree are in the VTKHDF file, so they are not repeated here. Keys:
+
+    - ``rho_f`` [kg/m^3], ``mu_f`` [Pa s]: density and dynamic viscosity of the fluid
+    - ``cell_tags``: ``fluid`` and ``solid``, the cell tag values of each domain
+    - ``facet_tags``: ``inlet``, ``outlets`` (a list), ``solid_ends``, ``fsi`` (the fluid-solid interface)
+      and ``outer_wall``, the facet tag values
+    - ``solid_materials``: one entry for each solid cell tag, with its ``cell_tag``, ``model``, density ``rho_s``
+      [kg/m^3] and the parameters of the model (for ``StVenantKirchhoff``: ``mu_s`` and ``lambda_s`` [Pa])
+    """
+    return {
+        "rho_f": prm["rho_f"],
+        "mu_f": prm["mu_f"],
+        "cell_tags": {"fluid": prm["dx_f_id"], "solid": prm["dx_s_id"]},
+        "facet_tags": {
+            "inlet": prm["inlet_id"],
+            "outlets": list(prm["outlet_ids"]),
+            "solid_ends": prm["inlet_outlet_s_id"],
+            "fsi": prm["fsi_id"],
+            "outer_wall": prm["outer_wall_id"],
+        },
+        "solid_materials": [
+            {
+                "cell_tag": prm["dx_s_id"],
+                "model": "StVenantKirchhoff",
+                "rho_s": prm["rho_s"],
+                "mu_s": prm["mu_s"],
+                "lambda_s": prm["lambda_s"],
+            }
+        ],
+    }
 
 
 def read_legacy_mesh(
@@ -358,7 +394,7 @@ def solve(mesh_path: str | Path, folder: str | Path, comm: MPI.Comm = MPI.COMM_W
             write(t)
 
     if comm.rank == 0:
-        (folder / "parameters.json").write_text(json.dumps(prm, indent=4))
+        (folder / "parameters.json").write_text(json.dumps(run_parameters(prm), indent=4))
     comm.barrier()
     return prm
 

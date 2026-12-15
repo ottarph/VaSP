@@ -33,7 +33,9 @@ def test_cylinder_placeholder(shared_tmp_path):
     np.testing.assert_allclose(times, [0.001, 0.002, 0.003])
 
     parameters = json.loads((shared_tmp_path / "parameters.json").read_text())
-    assert parameters["save_deg"] == 2 and parameters["dt"] == 0.001 and parameters["mu_f"] == 3.5e-3
+    assert parameters == cylinder.run_parameters(cylinder.cylinder_parameters())
+    assert parameters["mu_f"] == 3.5e-3 and parameters["cell_tags"] == {"fluid": 1, "solid": 2}
+    assert parameters["facet_tags"]["fsi"] == 22
 
     mesh = io4dolfinx.read_mesh(output, comm, backend="vtkhdf", time=times[0])
     assert mesh.geometry.cmaps[0].degree == 2
