@@ -84,6 +84,34 @@ On the 100k aneurysm mesh (4455 wall triangles, 101 steps), the tool takes about
 start-up included. The legacy chain on the same window took 14 s for refine, separate and create-hdf5, then
 145 s for `vasp-compute-hemo` on 8 ranks.
 
+## Fluid and solid visualization
+
+`vaspx-create-separate-domain-viz` writes the fields of a run on the fluid and solid parts of the mesh, for
+ParaView:
+
+```console
+vaspx-create-separate-domain-viz --folder <run>
+mpirun -n 4 vaspx-create-separate-domain-viz --folder <run> --start-time 0.951 --end-time 1.902 --stride 2
+```
+
+It writes `fluid.vtkhdf` and `solid.vtkhdf` in the output folder, each with the submesh of its domain (degree 2,
+as in `fsi.vtkhdf`) and the selected fields at the selected steps. The values are those of `fsi.vtkhdf` at the
+same nodes, copied, not interpolated. The solid is the cells of every solid tag of `parameters.json`; when there
+are several (one per material), the file also holds them as the cell tags `domains`.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--fluid-fields` | `velocity pressure` | fields on the fluid; none to skip `fluid.vtkhdf` |
+| `--solid-fields` | `displacement` | fields on the solid; none to skip `solid.vtkhdf` |
+| `-st`, `--start-time`, `-et`, `--end-time` | first and last step | time window, ends included |
+| `--stride` | 1 | write every `stride`-th step of the window |
+
+The fields are `displacement`, `velocity` and `pressure`. To see the deformed wall, apply ParaView's *Warp By
+Vector* to `displacement`; add `displacement` (the mesh motion) to `--fluid-fields` to do the same for the fluid.
+
+On a 100k-cell aneurysm (120,123 nodes, 101 steps) it took 4.6 s on one rank and 3.2 s on four, and wrote
+390 MB.
+
 ## Installing and testing
 
 In an environment with dolfinx 0.12 (conda-forge, the `ghcr.io/fenics/dolfinx/dolfinx:v0.12.0` image, or a
