@@ -96,7 +96,7 @@ Stages talk to each other only through files, so a file layout or naming change 
 
 ### Postprocessing subpackages
 - `postprocessing_mesh/`, `postprocessing_fenics/`: legacy dolfin. **These are what the port replaces.** They stay until the port is finished.
-- `postprocessing_fenicsx/`: the dolfinx tools (`vaspx-compute-hemo`, `vaspx-compute-stress` with `materials.py`, `vaspx-create-separate-domain-viz`), all reading the run folder through `fsi_output.FSIOutput`. Refine, separate-mesh and create-hdf5 have no `vaspx-*` versions: the format makes them unnecessary.
+- `postprocessing_fenicsx/`: the dolfinx tools (`vaspx-compute-hemo`, `vaspx-compute-stress` with `materials.py`, `vaspx-create-separate-domain-viz`, `vaspx-create-hi-pass-viz`), all reading the run folder through `fsi_output.FSIOutput`. The hi-pass tool's filters (SOS Butterworth, moving RMS) are in `temporal_filter.py`, numpy/scipy only. Refine, separate-mesh and create-hdf5 have no `vaspx-*` versions: the format makes them unnecessary.
 - `postprocessing_h5py/`: spectrograms, chromagrams, spectra and high-pass visualization, on the raw HDF5 arrays with numpy/scipy, no FEniCS. `vtkhdf_spectra.py` holds `vaspx-create-spectrum` and `vaspx-create-spectrograms-chromagrams`, which read the run folder.
 - `fsi_run.py` (run-folder options, `parameters.json`, time-window options) and `vtkhdf.py` (h5py reader of io4dolfinx VTKHDF: point matching between files, restarted runs) need neither dolfin nor dolfinx.
 - `preprocessing/convert_mesh.py` (`vaspx-convert-mesh`, h5py only) turns a legacy `mesh.h5` into the tagged XDMF mesh; `vasp-generate-mesh` writes it as `<mesh>_tagged.xdmf`.
