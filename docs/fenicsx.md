@@ -51,3 +51,9 @@ For example, that of the cylinder test case:
     ]
 }
 ```
+
+## Reading a run in Python
+
+`vasp.postprocessing.postprocessing_fenicsx.fsi_output.FSIOutput` reads a run into dolfinx: the mesh and tags of
+the first file, and any point data at any step, onto that mesh or a submesh of it. Tools that don't need dolfinx
+use `vasp.postprocessing.vtkhdf`, which reads the same files with `h5py` alone.

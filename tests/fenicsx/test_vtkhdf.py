@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # Copyright (c) 2026 Simula Research Laboratory
 import shutil
-from pathlib import Path
 
 import h5py
 import io4dolfinx
@@ -10,23 +9,6 @@ import pytest
 from mpi4py import MPI
 
 from vasp.postprocessing.vtkhdf import VTKHDFFile, match_points, time_series
-
-
-def permuted_copy(source: Path, target: Path, seed: int = 0) -> np.ndarray:
-    """Copy ``source`` with its points in another order, as a run on another number of ranks writes them.
-    Returns ``perm``, with new point i the old point ``perm[i]``."""
-    shutil.copy(source, target)
-    with h5py.File(target, "r+") as f:
-        grid = f["VTKHDF/mesh"]
-        n = grid["Points"].shape[0]
-        perm = np.random.default_rng(seed).permutation(n)
-        grid["Points"][:] = grid["Points"][:][perm]
-        old_to_new = np.argsort(perm)
-        grid["Connectivity"][:] = old_to_new[grid["Connectivity"][:]]
-        for name, data in grid["PointData"].items():
-            values = data[:].reshape(-1, n, data.shape[1])
-            data[:] = values[:, perm].reshape(data.shape)
-    return perm
 
 
 def test_read_point_data_as_io4dolfinx(cylinder_run):
@@ -50,11 +32,11 @@ def test_read_point_data_as_io4dolfinx(cylinder_run):
         assert len(connectivity) == offsets[-1] - offsets[0]
 
 
-def test_match_points_across_files(cylinder_run, shared_tmp_path):
+def test_match_points_across_files(cylinder_run, shared_tmp_path, permute_points):
     source = cylinder_run / "fsi.vtkhdf"
     target = shared_tmp_path / "permuted.vtkhdf"
     if MPI.COMM_WORLD.rank == 0:
-        permuted_copy(source, target)
+        permute_points(source, target)
     MPI.COMM_WORLD.barrier()
     with VTKHDFFile(source) as a, VTKHDFFile(target) as b:
         index = match_points(a.points(), b.points())
