@@ -3,6 +3,7 @@
 """Read the output of an FSI run (see :py:mod:`vasp.postprocessing.fsi_run`) into dolfinx."""
 from __future__ import annotations
 
+from functools import cached_property
 from pathlib import Path
 from typing import Sequence
 
@@ -28,12 +29,20 @@ class FSIOutput:
         self.steps = time_series(self.files)
         first = self.files[0]
         self.mesh = io4dolfinx.read_mesh(first.path, comm, backend="vtkhdf", time=first.times[0])
-        self.cell_tags = io4dolfinx.read_meshtags(first.path, self.mesh, "domains", backend="vtkhdf")
-        self.facet_tags = io4dolfinx.read_meshtags(first.path, self.mesh, "boundaries", backend="vtkhdf")
         # Row of each local geometry node in each file
         self._rows = [np.asarray(self.mesh.geometry.input_global_indices, dtype=np.int64)]
         for f in self.files[1:]:
             self._rows.append(match_points(self.mesh.geometry.x, f.points()))
+
+    # Read on first use, so that files without tags (the output of other tools) can be read too. Collective:
+    # first use must be on every rank
+    @cached_property
+    def cell_tags(self) -> dolfinx.mesh.MeshTags:
+        return io4dolfinx.read_meshtags(self.files[0].path, self.mesh, "domains", backend="vtkhdf")
+
+    @cached_property
+    def facet_tags(self) -> dolfinx.mesh.MeshTags:
+        return io4dolfinx.read_meshtags(self.files[0].path, self.mesh, "boundaries", backend="vtkhdf")
 
     def close(self) -> None:
         for f in self.files:
