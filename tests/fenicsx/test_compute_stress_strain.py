@@ -205,12 +205,17 @@ def test_cylinder(cylinder_run, shared_tmp_path):
 
 
 def test_material_without_cells(shared_tmp_path):
+    """A material whose tag has no cells, and solid cells whose tag has no material, are refused."""
     write_run(shared_tmp_path, [{"model": "StVenantKirchhoff", "mu_s": 1.0, "lambda_s": 1.0}], [0.1], MPI.COMM_WORLD)
-    parameters = shared_tmp_path / "parameters_wrong_tag.json"
+    extra, moved = shared_tmp_path / "parameters_extra.json", shared_tmp_path / "parameters_moved.json"
     if MPI.COMM_WORLD.rank == 0:
         prm = json.loads((shared_tmp_path / "parameters.json").read_text())
-        prm["solid_materials"][0]["cell_tag"] = 9
-        parameters.write_text(json.dumps(prm))
+        prm["solid_materials"].append(dict(prm["solid_materials"][0], cell_tag=9))
+        extra.write_text(json.dumps(prm))
+        prm["solid_materials"].pop(0)
+        moved.write_text(json.dumps(prm))
     MPI.COMM_WORLD.barrier()
     with pytest.raises(ValueError, match="No cells have the cell tag 9"):
-        compute_stress_strain([shared_tmp_path / "fsi.vtkhdf"], parameters, shared_tmp_path / "out", verbose=False)
+        compute_stress_strain([shared_tmp_path / "fsi.vtkhdf"], extra, shared_tmp_path / "out", verbose=False)
+    with pytest.raises(ValueError, match="neither fluid nor in solid_materials"):
+        compute_stress_strain([shared_tmp_path / "fsi.vtkhdf"], moved, shared_tmp_path / "out", verbose=False)

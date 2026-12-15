@@ -32,7 +32,7 @@ import numpy.typing as npt
 import ufl
 from mpi4py import MPI
 
-from vasp.postprocessing.fsi_run import add_run_arguments, read_parameters, resolve_run_paths
+from vasp.postprocessing.fsi_run import add_run_arguments, add_time_arguments, read_parameters, resolve_run_paths
 from vasp.postprocessing.postprocessing_fenicsx.fsi_output import FSIOutput
 from vasp.postprocessing.postprocessing_fenicsx.materials import (Material, cauchy_stress, check_material,
                                                                   green_lagrange_strain)
@@ -187,11 +187,16 @@ def compute_stress_strain(inputs: Sequence[Path], parameters: Path, output: Path
         if verbose and comm.rank == 0:
             print(*args, flush=True)
 
-    materials = read_parameters(parameters).solid_materials
+    prm = read_parameters(parameters)
+    materials = prm.solid_materials
     if not materials:
         raise ValueError(f"{parameters} has no solid_materials")
     t0 = time.perf_counter()
     run = FSIOutput(inputs, comm)
+    present = set().union(*comm.allgather(set(np.unique(run.cell_tags.values).tolist())))
+    unknown = present - {prm.fluid_tag} - {int(m["cell_tag"]) for m in materials}
+    if unknown:
+        raise ValueError(f"Cell tags {sorted(unknown)} are neither fluid nor in solid_materials")
     steps = run.select_steps(start, end, stride)
     if not steps:
         raise ValueError(f"No steps in [{start}, {end}]")
@@ -229,9 +234,7 @@ def compute_stress_strain(inputs: Sequence[Path], parameters: Path, output: Path
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     add_run_arguments(parser)
-    parser.add_argument("-st", "--start-time", type=float, help="first time to include")
-    parser.add_argument("-et", "--end-time", type=float, help="last time to include")
-    parser.add_argument("--stride", type=int, default=1, help="use every stride-th step from --start-time (default 1)")
+    add_time_arguments(parser)
     args = parser.parse_args(argv)
     paths = resolve_run_paths(args)
     compute_stress_strain(paths.inputs, paths.parameters, paths.output, args.start_time, args.end_time,
