@@ -27,7 +27,8 @@ with dolfinx.io.XDMFFile(MPI.COMM_WORLD, "my_mesh_tagged.xdmf", "r") as xdmf:
 The points and cells are in the order of `mesh.h5`, so `mesh.geometry.input_global_indices` and
 `mesh.topology.original_cell_index` are the legacy vertex and cell numbers.
 
-Convert a legacy `mesh.h5` to it with
+`vasp-generate-mesh` writes this file next to `my_mesh.h5` (see [Pre-processing](preprocess.md)). For a mesh
+made before that, convert the legacy `mesh.h5` with
 
 ``` console
 vaspx-convert-mesh my_mesh.h5                # writes my_mesh_tagged.xdmf and my_mesh_tagged.h5
