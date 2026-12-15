@@ -126,6 +126,14 @@ def time_series(files: Sequence[VTKHDFFile]) -> list[Step]:
     return steps
 
 
+def select_steps(steps: Sequence[Step], start: float | None = None, end: float | None = None,
+                 stride: int = 1) -> list[Step]:
+    """Every ``stride``-th of ``steps`` with ``start <= t <= end``."""
+    selected = [s for s in steps
+                if (start is None or s.time >= start - 1e-12) and (end is None or s.time <= end + 1e-12)]
+    return selected[::stride]
+
+
 def match_points(reference: npt.NDArray[np.floating], points: npt.NDArray[np.floating],
                  rtol: float = 1e-8) -> npt.NDArray[np.int64]:
     """The index in ``points`` of each point of ``reference``. Raises if one has no match within ``rtol`` times

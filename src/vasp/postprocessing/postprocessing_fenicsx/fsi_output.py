@@ -13,7 +13,7 @@ import numpy.typing as npt
 import scifem.mesh
 from mpi4py import MPI
 
-from vasp.postprocessing.vtkhdf import Step, VTKHDFFile, match_points, time_series
+from vasp.postprocessing.vtkhdf import Step, VTKHDFFile, match_points, select_steps, time_series
 
 
 class FSIOutput:
@@ -41,9 +41,7 @@ class FSIOutput:
 
     def select_steps(self, start: float | None = None, end: float | None = None, stride: int = 1) -> list[Step]:
         """Every ``stride``-th step with ``start <= t <= end``."""
-        steps = [s for s in self.steps
-                 if (start is None or s.time >= start - 1e-12) and (end is None or s.time <= end + 1e-12)]
-        return steps[::stride]
+        return select_steps(self.steps, start, end, stride)
 
     def function_space(self, value_size: int, mesh: dolfinx.mesh.Mesh | None = None) -> dolfinx.fem.FunctionSpace:
         """The space of point data with ``value_size`` components, on the run's mesh or a submesh of it."""
