@@ -25,9 +25,10 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Install h5py against the image's parallel HDF5
+        # The image has Ubuntu's OpenMPI HDF5, linked at HDF5_ROOT (/usr/lib/hdf5-mpi)
         run: |
           python3 -m pip install cython pkgconfig setuptools
-          HDF5_MPI=ON HDF5_DIR=/usr/local CC=mpicc \
+          HDF5_MPI=ON HDF5_DIR="${HDF5_ROOT:-/usr/lib/hdf5-mpi}" CC=mpicc \
             python3 -m pip install --no-binary=h5py --no-build-isolation h5py
 
       - name: Install VaSP and the FEniCSx dependencies
