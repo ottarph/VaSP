@@ -18,7 +18,7 @@ import io4dolfinx
 import numpy as np
 from mpi4py import MPI
 
-from vasp.postprocessing.fsi_run import add_run_arguments, read_parameters, resolve_run_paths
+from vasp.postprocessing.fsi_run import add_run_arguments, add_time_arguments, read_parameters, resolve_run_paths
 from vasp.postprocessing.postprocessing_fenicsx.fsi_output import FSIOutput
 
 FIELDS = {"displacement": 3, "velocity": 3, "pressure": 1}
@@ -103,9 +103,7 @@ def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
                         help="fields to write on the fluid submesh; add displacement to warp the fluid in ParaView")
     parser.add_argument("--solid-fields", nargs="*", choices=list(FIELDS), default=DEFAULT_FIELDS["solid"],
                         help="fields to write on the solid submesh")
-    parser.add_argument("-st", "--start-time", type=float, help="first time to write (default: first step)")
-    parser.add_argument("-et", "--end-time", type=float, help="last time to write (default: last step)")
-    parser.add_argument("--stride", type=int, default=1, help="write every stride-th step")
+    add_time_arguments(parser)
     parser.add_argument("--verbose", action="store_true", help="print the time of each step")
     return parser.parse_args(argv)
 

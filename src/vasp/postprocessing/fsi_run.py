@@ -70,6 +70,13 @@ def add_run_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--output", type=Path, help=f"output folder (default <folder>/{OUTPUT_NAME})")
 
 
+def add_time_arguments(parser: argparse.ArgumentParser) -> None:
+    """The time-window options: ``args.start_time``, ``args.end_time`` (both included) and ``args.stride``."""
+    parser.add_argument("-st", "--start-time", type=float, help="first time to include (default: the first step)")
+    parser.add_argument("-et", "--end-time", type=float, help="last time to include (default: the last step)")
+    parser.add_argument("--stride", type=int, default=1, help="use every stride-th step of the window")
+
+
 def resolve_run_paths(args: argparse.Namespace) -> RunPaths:
     """Paths from :py:func:`add_run_arguments`. Without ``--folder``, it is the folder of the first input."""
     if args.folder is None and not args.input:

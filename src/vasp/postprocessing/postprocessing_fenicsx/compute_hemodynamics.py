@@ -14,7 +14,13 @@ from fenicsx_compat.mesh import submesh_to_parent
 import ufl
 from mpi4py import MPI
 
-from vasp.postprocessing.fsi_run import RunPaths, add_run_arguments, read_parameters, resolve_run_paths
+from vasp.postprocessing.fsi_run import (
+    RunPaths,
+    add_run_arguments,
+    add_time_arguments,
+    read_parameters,
+    resolve_run_paths,
+)
 from vasp.postprocessing.postprocessing_fenicsx.fsi_output import FSIOutput
 
 
@@ -335,9 +341,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Wall shear stress and hemodynamic indices (TAWSS, OSI, RRT, "
                                                  "ECAP, TWSSG) on the fluid-solid interface.")
     add_run_arguments(parser)
-    parser.add_argument("--start-time", type=float, help="first time to include (default: the first step)")
-    parser.add_argument("--end-time", type=float, help="last time to include (default: the last step)")
-    parser.add_argument("--stride", type=int, default=1, help="use every stride-th step")
+    add_time_arguments(parser)
     parser.add_argument("--no-wss", action="store_true", help="don't write the WSS of each step")
     args = parser.parse_args(argv)
     comm = MPI.COMM_WORLD

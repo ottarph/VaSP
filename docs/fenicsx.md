@@ -24,7 +24,8 @@ wrote it.
 (`io4dolfinx.write_point_data`), all at the geometry nodes. The step times and mesh degree come from this file.
 
 Every tool takes `--folder <run>`, and also `--input`, `--parameters` and `--output` to give the paths
-explicitly. A run that was restarted, possibly on another number of ranks, may have written several files: give
+explicitly. Tools that go through the steps take the window `-st/--start-time`, `-et/--end-time` (both
+included) and `--stride`. A run that was restarted, possibly on another number of ranks, may have written several files: give
 them all with `--input`, in time order. Where two files overlap in time, the later one takes over from its
 first step. Points are matched between files by their coordinates, since io4dolfinx orders them by the
 partition of the run that wrote them.

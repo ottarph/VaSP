@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from vasp.postprocessing.fsi_run import add_run_arguments, read_parameters, resolve_run_paths
+from vasp.postprocessing.fsi_run import add_run_arguments, add_time_arguments, read_parameters, resolve_run_paths
 
 
 def parse(*args: str):
@@ -40,3 +40,10 @@ def test_read_parameters(tmp_path):
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="mu_f"):
         read_parameters(path)
+
+
+def test_time_arguments():
+    parser = argparse.ArgumentParser()
+    add_time_arguments(parser)
+    args = parser.parse_args(["-st", "0.1", "--end-time", "0.2"])
+    assert (args.start_time, args.end_time, args.stride) == (0.1, 0.2, 1)
