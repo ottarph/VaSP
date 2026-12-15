@@ -32,12 +32,13 @@ jobs:
             python3 -m pip install --no-binary=h5py --no-build-isolation h5py
 
       - name: Install VaSP and the FEniCSx dependencies
-        # The fenicsx extra of pyproject.toml; scifem compiles against dolfinx. VaSP's own dependencies
-        # (VaMPy) are legacy-only, hence --no-deps.
+        # The fenicsx extra of pyproject.toml, read from it; scifem compiles against dolfinx. VaSP's own
+        # dependencies (VaMPy) are legacy-only, hence --no-deps.
         run: |
-          python3 -m pip install --no-build-isolation "fenicsx-compat>=0.8" "io4dolfinx>=2.4" scifem scipy
+          python3 -m pip install --no-build-isolation $(python3 -c "import tomllib; \
+            print(' '.join(tomllib.load(open('pyproject.toml', 'rb'))['project']['optional-dependencies']['fenicsx']))")
           python3 -m pip install --no-deps --editable .
-          python3 -m pip install matplotlib pytest
+          python3 -m pip install pytest
 
       - name: Run tests in serial
         run: python3 -m pytest -o addopts="" tests/fenicsx tests/test_fsi_run.py
