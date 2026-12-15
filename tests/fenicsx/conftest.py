@@ -17,3 +17,17 @@ def shared_tmp_path(tmp_path: Path) -> Path:
     from mpi4py import MPI
 
     return Path(MPI.COMM_WORLD.bcast(str(tmp_path), root=0))
+
+
+@pytest.fixture(scope="session")
+def cylinder_run(tmp_path_factory) -> Path:
+    """A run folder with the placeholder solver's output for the 3 steps of the post-processing tests."""
+    from mpi4py import MPI
+
+    from vasp.simulations_fenicsx import cylinder
+
+    comm = MPI.COMM_WORLD
+    folder = Path(comm.bcast(str(tmp_path_factory.mktemp("cylinder_run")), root=0))
+    mesh_path = Path(__file__).parents[1] / "test_data" / "cylinder" / "cylinder.h5"
+    cylinder.solve(mesh_path, folder, comm=comm, verbose=False, T=0.002, theta=0.51)
+    return folder
