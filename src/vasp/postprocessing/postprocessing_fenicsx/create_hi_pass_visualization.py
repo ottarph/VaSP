@@ -171,6 +171,7 @@ def create_hi_pass_visualization(inputs: Sequence[str | Path], parameters: str |
                        comments="")
         log(f"{stem}: wrote {path} in {time.perf_counter() - tic:.2f} s")
         written.append(path)
+    comm.barrier()  # the CSV files of rank 0 are complete when any rank returns
     return written
 
 
