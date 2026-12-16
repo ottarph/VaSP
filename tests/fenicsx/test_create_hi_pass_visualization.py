@@ -171,8 +171,10 @@ def test_restarted_run(tone_run, shared_tmp_path, permute_points):
     times, x, d = _read(paths["same_order"], "displacement")
     np.testing.assert_allclose(times, (np.arange(450) + 1) * DT)
     _, x_permuted, d_permuted = _read(paths["permuted"], "displacement")
-    np.testing.assert_array_equal(x_permuted, x)
-    np.testing.assert_allclose(d_permuted, d, rtol=1e-12, atol=1e-20)
+    # Compare by coordinates: the output order follows the mesh partition, which may differ between the runs
+    order, order_permuted = np.lexsort(x.T), np.lexsort(x_permuted.T)
+    np.testing.assert_array_equal(x_permuted[order_permuted], x[order])
+    np.testing.assert_allclose(d_permuted[:, order_permuted], d[:, order], rtol=1e-12, atol=1e-20)
 
 
 def test_strain_and_stress(tone_run, shared_tmp_path):
