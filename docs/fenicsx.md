@@ -239,7 +239,7 @@ only those rows of each step, so it needs no cache. The selected steps must be e
 
 On the 200k aneurysm run (240,705 nodes, 101 steps, 1.4 GB), with the file not in the page cache, a velocity
 spectrogram took 2.5 s (0.6 s of it reading the samples) and 0.24 GB of memory. The legacy tool on the same data
-took 31 s and 1.0 GB, and cached 0.7 GB, before the speed-ups of this branch, and 3.9 s, 0.29 GB and 0.1 GB after.
+took 31 s and 1.0 GB, and cached 0.7 GB, before the fixes of KVSlab/VaSP#252, and 3.9 s, 0.29 GB and 0.1 GB after.
 
 ## Band-filtered fields: `vaspx-create-hi-pass-viz`
 
