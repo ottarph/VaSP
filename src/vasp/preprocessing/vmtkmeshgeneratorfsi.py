@@ -25,6 +25,8 @@ from vmtk import vtkvmtk, vmtkscripts, pypes
 import sys
 import numpy as np
 
+from vasp.preprocessing.tetgen_subprocess import run_tetgen
+
 
 class vmtkMeshGeneratorFsi(pypes.pypeScript):
 
@@ -354,29 +356,22 @@ class vmtkMeshGeneratorFsi(pypes.pypeScript):
             surfaceToMesh2.Execute()
 
             self.PrintLog("Generating volume mesh")
-            tetgen = vmtkscripts.vmtkTetGen()
-            tetgen.Mesh = surfaceToMesh2.Mesh
-            tetgen.GenerateCaps = 0
-            tetgen.UseSizingFunction = 1
-            tetgen.SizingFunctionArrayName = self.SizingFunctionArrayName
-            tetgen.CellEntityIdsArrayName = self.CellEntityIdsArrayName
-            tetgen.Order = 1
-            tetgen.Quality = 1
-            tetgen.PLC = 1
-            tetgen.NoBoundarySplit = 1
-            tetgen.RemoveSliver = 1
-            tetgen.OutputSurfaceElements = 1
-            tetgen.OutputVolumeElements = 1
-            tetgen.RegionAttrib = 0
-            tetgen.Execute()
+            try:
+                volumeMesh = run_tetgen(
+                    surfaceToMesh2.Mesh, GenerateCaps=0, UseSizingFunction=1,
+                    SizingFunctionArrayName=self.SizingFunctionArrayName,
+                    CellEntityIdsArrayName=self.CellEntityIdsArrayName, Order=1, Quality=1, PLC=1, NoBoundarySplit=1,
+                    RemoveSliver=1, OutputSurfaceElements=1, OutputVolumeElements=1, RegionAttrib=0)
+            except RuntimeError as e:
+                self.PrintError(f'Running TetGen failed: {e} Try to re-mesh.')
 
-            if tetgen.Mesh.GetNumberOfCells() == 0 and surfaceToMesh.Mesh.GetNumberOfCells() > 0:
+            if volumeMesh.GetNumberOfCells() == 0 and surfaceToMesh.Mesh.GetNumberOfCells() > 0:
                 self.PrintError('Running TetGen failed. Try to re-mesh.')
 
             self.PrintLog("Assembling fluid mesh")
             appendFilter = vtkvmtk.vtkvmtkAppendFilter()
             appendFilter.AddInputData(boundaryLayer.Mesh)
-            appendFilter.AddInputData(tetgen.Mesh)
+            appendFilter.AddInputData(volumeMesh)
             appendFilter.Update()
             self.Mesh = appendFilter.GetOutput()
 
@@ -440,23 +435,11 @@ class vmtkMeshGeneratorFsi(pypes.pypeScript):
             surfaceToMesh.Execute()
 
             self.PrintLog("Generating volume mesh")
-            tetgen = vmtkscripts.vmtkTetGen()
-            tetgen.Mesh = surfaceToMesh.Mesh
-            tetgen.GenerateCaps = 0
-            tetgen.UseSizingFunction = 1
-            tetgen.SizingFunctionArrayName = self.SizingFunctionArrayName
-            tetgen.CellEntityIdsArrayName = self.CellEntityIdsArrayName
-            tetgen.Order = 1
-            tetgen.Quality = 1
-            tetgen.PLC = 1
-            tetgen.NoBoundarySplit = 1
-            tetgen.RemoveSliver = 1
-            tetgen.OutputSurfaceElements = 1
-            tetgen.OutputVolumeElements = 1
-
-            tetgen.Execute()
-
-            self.Mesh = tetgen.Mesh
+            self.Mesh = run_tetgen(
+                surfaceToMesh.Mesh, GenerateCaps=0, UseSizingFunction=1,
+                SizingFunctionArrayName=self.SizingFunctionArrayName,
+                CellEntityIdsArrayName=self.CellEntityIdsArrayName, Order=1, Quality=1, PLC=1, NoBoundarySplit=1,
+                RemoveSliver=1, OutputSurfaceElements=1, OutputVolumeElements=1)
 
             if self.Mesh.GetNumberOfCells() == 0 and surfaceToMesh.Mesh.GetNumberOfCells() > 0:
                 self.Mesh = surfaceToMesh.Mesh
